@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tarifas-postgres
+    environment:
+      POSTGRES_DB: shipping_rates_db
+      POSTGRES_USER: pronto
+      POSTGRES_PASSWORD: pronto123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pronto -d shipping_rates_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+    container_name: tarifas-backend
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgres://pronto:pronto123@postgres:5432/shipping_rates_db
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+    command: npm run dev
+
+  python-importer:
+    build:
+      context: ./automation
+    container_name: tarifas-python-importer
+    profiles:
+      - tools
+    volumes:
+      - ./automation:/app
+      - ./:/workspace:ro
+    working_dir: /app
+    depends_on:
+      backend:
+        condition: service_started
+    command: python import_rates.py --file /workspace/Input_Prueba_Desarrollador_FullStack.xlsx --api http://backend:3000/api --wait 10
+
+volumes:
+  postgres_data:

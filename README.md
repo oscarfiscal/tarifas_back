@@ -81,6 +81,18 @@ npm run typecheck
 
 ## Ejecucion con Docker
 
+La forma recomendada para levantar backend y base de datos es Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+Servicios:
+
+- API: `http://localhost:3000/api`
+- Healthcheck: `http://localhost:3000/api/health`
+- PostgreSQL: `localhost:5432`
+
 Construir imagen:
 
 ```bash
@@ -234,7 +246,13 @@ python import_rates.py \
 
 ### Ejecutar con Docker
 
-Desde la carpeta `automation`:
+Desde la raiz del repo backend, usando Docker Compose:
+
+```bash
+docker compose --profile tools run --rm python-importer
+```
+
+Tambien puede ejecutarse solo el contenedor del importador desde la carpeta `automation`:
 
 ```bash
 docker build -t tarifas-importer .
