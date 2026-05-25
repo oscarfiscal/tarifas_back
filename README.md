@@ -11,6 +11,7 @@ Backend REST para consultar, administrar e importar tarifas de envio desde archi
 - ExcelJS
 - Multer
 - Zod
+- Python automation with `openpyxl` and `requests`
 
 ## Arquitectura
 
@@ -27,6 +28,10 @@ src/
     application/
     infrastructure/
     http/
+automation/
+  import_rates.py
+  requirements.txt
+  Dockerfile
 ```
 
 - `domain`: entidad `ShippingRate`, invariantes y errores de negocio.
@@ -205,3 +210,53 @@ Encabezados soportados:
   "invalidRows": []
 }
 ```
+
+## Script Python de automatizacion
+
+El repositorio incluye un script Python para validar un archivo Excel localmente y consumir la API del backend:
+
+```text
+automation/import_rates.py
+```
+
+### Ejecutar localmente
+
+```bash
+cd automation
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+
+python import_rates.py \
+  --file ../Input_Prueba_Desarrollador_FullStack.xlsx \
+  --api http://localhost:3000/api
+```
+
+### Ejecutar con Docker
+
+Desde la carpeta `automation`:
+
+```bash
+docker build -t tarifas-importer .
+```
+
+```bash
+docker run --rm \
+  -v "$PWD/..:/workspace:ro" \
+  tarifas-importer \
+  python import_rates.py \
+  --file /workspace/Input_Prueba_Desarrollador_FullStack.xlsx \
+  --api http://host.docker.internal:3000/api \
+  --wait 10
+```
+
+### Validaciones del script
+
+- Verifica que el archivo exista y sea `.xlsx`.
+- Valida encabezados requeridos.
+- Valida campos obligatorios.
+- Rechaza pesos menores o iguales a 0.
+- Rechaza tarifas y recargos negativos.
+- Valida dias de entrega enteros y no negativos.
+- Detecta duplicados dentro del archivo.
+- Envia el archivo al endpoint `POST /api/import`.
